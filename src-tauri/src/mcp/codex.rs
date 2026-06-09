@@ -252,21 +252,21 @@ pub fn import_from_codex(config: &mut MultiAppConfig) -> Result<usize, AppError>
     };
 
     // 1) 处理 mcp.servers
-    if let Some(mcp_val) = root.get("mcp") {
-        if let Some(mcp_tbl) = mcp_val.as_table() {
-            if let Some(servers_val) = mcp_tbl.get("servers") {
-                if let Some(servers_tbl) = servers_val.as_table() {
-                    changed_total += import_servers_tbl(servers_tbl);
-                }
-            }
-        }
+    if let Some(servers_tbl) = root
+        .get("mcp")
+        .and_then(|v| v.as_table())
+        .and_then(|t| t.get("servers"))
+        .and_then(|s| s.as_table())
+    {
+        changed_total += import_servers_tbl(servers_tbl);
     }
 
     // 2) 处理 mcp_servers
-    if let Some(servers_val) = root.get("mcp_servers") {
-        if let Some(servers_tbl) = servers_val.as_table() {
-            changed_total += import_servers_tbl(servers_tbl);
-        }
+    if let Some(servers_tbl) = root
+        .get("mcp_servers")
+        .and_then(|v| v.as_table())
+    {
+        changed_total += import_servers_tbl(servers_tbl);
     }
 
     Ok(changed_total)

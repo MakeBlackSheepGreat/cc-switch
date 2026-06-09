@@ -1760,25 +1760,23 @@ fn model_pricing_candidates(model_id: &str) -> Vec<String> {
     let mut candidates = Vec::new();
     let mut queue = vec![cleaned];
 
+    let strip_fns: [fn(&str) -> Option<String>; 5] = [
+        strip_known_model_namespace,
+        strip_claude_desktop_non_anthropic_prefix,
+        strip_bedrock_model_version_suffix,
+        strip_model_date_suffix,
+        strip_reasoning_effort_suffix,
+    ];
+
     while let Some(candidate) = queue.pop() {
         if !push_unique_candidate(&mut candidates, candidate.clone()) {
             continue;
         }
 
-        if let Some(stripped) = strip_known_model_namespace(&candidate) {
-            queue.push(stripped);
-        }
-        if let Some(stripped) = strip_claude_desktop_non_anthropic_prefix(&candidate) {
-            queue.push(stripped);
-        }
-        if let Some(stripped) = strip_bedrock_model_version_suffix(&candidate) {
-            queue.push(stripped);
-        }
-        if let Some(stripped) = strip_model_date_suffix(&candidate) {
-            queue.push(stripped);
-        }
-        if let Some(stripped) = strip_reasoning_effort_suffix(&candidate) {
-            queue.push(stripped);
+        for strip_fn in &strip_fns {
+            if let Some(stripped) = strip_fn(&candidate) {
+                queue.push(stripped);
+            }
         }
         if candidate.starts_with("claude-") && candidate.contains('.') {
             queue.push(candidate.replace('.', "-"));
@@ -1926,31 +1924,29 @@ fn should_try_pricing_prefix_match(model_id: &str) -> bool {
     let dash_count = model_id.matches('-').count();
 
     if model_id.starts_with("claude-") {
-        return dash_count >= 3;
-    }
-
-    if ["o1", "o3", "o4", "o5"]
+        dash_count >= 3
+    } else if ["o1", "o3", "o4", "o5"]
         .iter()
         .any(|prefix| model_id.starts_with(prefix))
     {
-        return dash_count >= 1;
+        dash_count >= 1
+    } else {
+        PREFIX_MATCH_FAMILIES
+            .iter()
+            .any(|prefix| model_id.starts_with(prefix))
+            && dash_count >= 2
     }
-
-    const PREFIX_MATCH_FAMILIES: &[&str] = &[
-        "gpt-",
-        "gemini-",
-        "deepseek-",
-        "qwen-",
-        "glm-",
-        "kimi-",
-        "minimax-",
-    ];
-
-    PREFIX_MATCH_FAMILIES
-        .iter()
-        .any(|prefix| model_id.starts_with(prefix))
-        && dash_count >= 2
 }
+
+const PREFIX_MATCH_FAMILIES: &[&str] = &[
+    "gpt-",
+    "gemini-",
+    "deepseek-",
+    "qwen-",
+    "glm-",
+    "kimi-",
+    "minimax-",
+];
 
 #[cfg(test)]
 mod tests {

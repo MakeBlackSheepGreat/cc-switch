@@ -2606,27 +2606,12 @@ pub(crate) fn normalize_claude_models_in_value(settings: &mut Value) -> bool {
         None => return changed,
     };
 
-    let model = env
-        .get("ANTHROPIC_MODEL")
-        .and_then(|v| v.as_str())
-        .map(|s| s.to_string());
-    let small_fast = env
-        .get("ANTHROPIC_SMALL_FAST_MODEL")
-        .and_then(|v| v.as_str())
-        .map(|s| s.to_string());
-
-    let current_haiku = env
-        .get("ANTHROPIC_DEFAULT_HAIKU_MODEL")
-        .and_then(|v| v.as_str())
-        .map(|s| s.to_string());
-    let current_sonnet = env
-        .get("ANTHROPIC_DEFAULT_SONNET_MODEL")
-        .and_then(|v| v.as_str())
-        .map(|s| s.to_string());
-    let current_opus = env
-        .get("ANTHROPIC_DEFAULT_OPUS_MODEL")
-        .and_then(|v| v.as_str())
-        .map(|s| s.to_string());
+    let env_str = |k: &str| env.get(k).and_then(|v| v.as_str()).map(str::to_string);
+    let model = env_str("ANTHROPIC_MODEL");
+    let small_fast = env_str("ANTHROPIC_SMALL_FAST_MODEL");
+    let current_haiku = env_str("ANTHROPIC_DEFAULT_HAIKU_MODEL");
+    let current_sonnet = env_str("ANTHROPIC_DEFAULT_SONNET_MODEL");
+    let current_opus = env_str("ANTHROPIC_DEFAULT_OPUS_MODEL");
 
     let target_haiku = current_haiku
         .or_else(|| small_fast.clone())
@@ -2638,28 +2623,17 @@ pub(crate) fn normalize_claude_models_in_value(settings: &mut Value) -> bool {
         .or_else(|| model.clone())
         .or_else(|| small_fast.clone());
 
-    if env.get("ANTHROPIC_DEFAULT_HAIKU_MODEL").is_none() {
-        if let Some(v) = target_haiku {
-            env.insert(
-                "ANTHROPIC_DEFAULT_HAIKU_MODEL".to_string(),
-                Value::String(v),
-            );
-            changed = true;
-        }
-    }
-    if env.get("ANTHROPIC_DEFAULT_SONNET_MODEL").is_none() {
-        if let Some(v) = target_sonnet {
-            env.insert(
-                "ANTHROPIC_DEFAULT_SONNET_MODEL".to_string(),
-                Value::String(v),
-            );
-            changed = true;
-        }
-    }
-    if env.get("ANTHROPIC_DEFAULT_OPUS_MODEL").is_none() {
-        if let Some(v) = target_opus {
-            env.insert("ANTHROPIC_DEFAULT_OPUS_MODEL".to_string(), Value::String(v));
-            changed = true;
+    let migrations = [
+        ("ANTHROPIC_DEFAULT_HAIKU_MODEL", target_haiku),
+        ("ANTHROPIC_DEFAULT_SONNET_MODEL", target_sonnet),
+        ("ANTHROPIC_DEFAULT_OPUS_MODEL", target_opus),
+    ];
+    for (key, value) in migrations {
+        if env.get(key).is_none() {
+            if let Some(v) = value {
+                env.insert(key.to_string(), Value::String(v));
+                changed = true;
+            }
         }
     }
 

@@ -81,9 +81,9 @@ export const formatRelativeTime = (
   const days = Math.floor(diff / 86400000);
 
   if (minutes < 1) return t("sessionManager.justNow");
-  if (minutes < 60) return t("sessionManager.minutesAgo", { count: minutes });
-  if (hours < 24) return t("sessionManager.hoursAgo", { count: hours });
-  if (days < 7) return t("sessionManager.daysAgo", { count: days });
+  else if (minutes < 60) return t("sessionManager.minutesAgo", { count: minutes });
+  else if (hours < 24) return t("sessionManager.hoursAgo", { count: hours });
+  else if (days < 7) return t("sessionManager.daysAgo", { count: days });
   return new Date(value).toLocaleDateString();
 };
 
@@ -99,27 +99,27 @@ export const getProviderLabel = (
 // 根据 providerId 获取对应的图标名称
 export const getProviderIconName = (providerId: string) => {
   if (providerId === "codex") return "openai";
-  if (providerId === "claude") return "claude";
-  if (providerId === "opencode") return "opencode";
-  if (providerId === "openclaw") return "openclaw";
+  else if (providerId === "claude") return "claude";
+  else if (providerId === "opencode") return "opencode";
+  else if (providerId === "openclaw") return "openclaw";
   return providerId;
 };
 
 export const getRoleTone = (role: string) => {
   const normalized = role.toLowerCase();
   if (normalized === "assistant") return "text-blue-500";
-  if (normalized === "user") return "text-emerald-500";
-  if (normalized === "system") return "text-amber-500";
-  if (normalized === "tool") return "text-purple-500";
+  else if (normalized === "user") return "text-emerald-500";
+  else if (normalized === "system") return "text-amber-500";
+  else if (normalized === "tool") return "text-purple-500";
   return "text-muted-foreground";
 };
 
 export const getRoleLabel = (role: string, t: (key: string) => string) => {
   const normalized = role.toLowerCase();
   if (normalized === "assistant") return "AI";
-  if (normalized === "user") return t("sessionManager.roleUser");
-  if (normalized === "system") return t("sessionManager.roleSystem");
-  if (normalized === "tool") return t("sessionManager.roleTool");
+  else if (normalized === "user") return t("sessionManager.roleUser");
+  else if (normalized === "system") return t("sessionManager.roleSystem");
+  else if (normalized === "tool") return t("sessionManager.roleTool");
   return role;
 };
 

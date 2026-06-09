@@ -138,10 +138,8 @@ export function ProviderActions({
         icon: <Play className="h-4 w-4" />,
         text: t("provider.enable"),
       };
-    }
-
-    // 累加模式（OpenCode 非 OMO / OpenClaw）
-    if (isAdditiveMode) {
+    } else if (isAdditiveMode) {
+      // 累加模式（OpenCode 非 OMO / OpenClaw）
       if (isInConfig) {
         return {
           disabled: isDefaultModel === true,
@@ -162,9 +160,7 @@ export function ProviderActions({
         icon: <Plus className="h-4 w-4" />,
         text: t("provider.addToConfig", { defaultValue: "添加" }),
       };
-    }
-
-    if (isFailoverMode) {
+    } else if (isFailoverMode) {
       if (isInFailoverQueue) {
         return {
           disabled: false,
@@ -183,9 +179,7 @@ export function ProviderActions({
         icon: <Plus className="h-4 w-4" />,
         text: t("failover.addQueue", { defaultValue: "加入" }),
       };
-    }
-
-    if (isCurrent) {
+    } else if (isCurrent) {
       return {
         disabled: true,
         variant: "secondary" as const,
@@ -194,9 +188,7 @@ export function ProviderActions({
         icon: <Check className="h-4 w-4" />,
         text: t("provider.inUse"),
       };
-    }
-
-    if (isOfficialBlockedByProxy) {
+    } else if (isOfficialBlockedByProxy) {
       return {
         disabled: true,
         variant: "default" as const,

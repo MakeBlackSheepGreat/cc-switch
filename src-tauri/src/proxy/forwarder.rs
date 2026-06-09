@@ -422,19 +422,15 @@ impl RequestForwarder {
 
             // PRE-SEND 优化器：每个 provider 独立决定是否优化
             // clone body 以避免 Bedrock 优化字段泄漏到非 Bedrock provider（failover 场景）
-            let mut provider_body =
-                if self.optimizer_config.enabled && is_bedrock_provider(provider) {
-                    let mut b = body.clone();
-                    if self.optimizer_config.thinking_optimizer {
-                        super::thinking_optimizer::optimize(&mut b, &self.optimizer_config);
-                    }
-                    if self.optimizer_config.cache_injection {
-                        super::cache_injector::inject(&mut b, &self.optimizer_config);
-                    }
-                    b
-                } else {
-                    body.clone()
-                };
+            let mut provider_body = body.clone();
+            if self.optimizer_config.enabled && is_bedrock_provider(provider) {
+                if self.optimizer_config.thinking_optimizer {
+                    super::thinking_optimizer::optimize(&mut provider_body, &self.optimizer_config);
+                }
+                if self.optimizer_config.cache_injection {
+                    super::cache_injector::inject(&mut provider_body, &self.optimizer_config);
+                }
+            }
 
             attempted_providers += 1;
 
@@ -1189,30 +1185,19 @@ impl RequestForwarder {
             //   3. raw metadata.user_id（整串 fallback）
             //   4. x-session-id header
             let metadata = body.get("metadata");
-            let session_id = metadata
-                .and_then(|m| m.get("user_id"))
-                .and_then(|v| v.as_str())
+            let meta_str =
+                |key: &str| metadata.and_then(|m| m.get(key)).and_then(|v| v.as_str());
+            let user_id = meta_str("user_id");
+            let session_id = user_id
                 .and_then(super::session::parse_session_from_user_id)
-                .or_else(|| {
-                    metadata
-                        .and_then(|m| m.get("session_id"))
-                        .and_then(|v| v.as_str())
-                        .filter(|s| !s.is_empty())
-                        .map(|s| s.to_string())
-                })
-                .or_else(|| {
-                    metadata
-                        .and_then(|m| m.get("user_id"))
-                        .and_then(|v| v.as_str())
-                        .filter(|s| !s.is_empty())
-                        .map(|s| s.to_string())
-                })
+                .or_else(|| meta_str("session_id").filter(|s| !s.is_empty()).map(String::from))
+                .or_else(|| user_id.filter(|s| !s.is_empty()).map(String::from))
                 .or_else(|| {
                     headers
                         .get("x-session-id")
                         .and_then(|v| v.to_str().ok())
                         .filter(|s| !s.is_empty())
-                        .map(|s| s.to_string())
+                        .map(String::from)
                 })
                 .unwrap_or_default();
             let det_request_id = if self.copilot_optimizer_config.deterministic_request_id {

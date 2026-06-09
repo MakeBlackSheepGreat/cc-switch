@@ -121,11 +121,9 @@ export function ProviderList({
     (providerId: string): boolean => {
       if (appId === "opencode") {
         return opencodeLiveIds?.includes(providerId) ?? false;
-      }
-      if (appId === "openclaw") {
+      } else if (appId === "openclaw") {
         return openclawLiveIds?.includes(providerId) ?? false;
-      }
-      if (appId === "hermes") {
+      } else if (appId === "hermes") {
         return hermesLiveIds?.includes(providerId) ?? false;
       }
       return true; // 其他应用始终返回 true
@@ -244,16 +242,13 @@ export function ProviderList({
       if (appId === "opencode") {
         const count = await providersApi.importOpenCodeFromLive();
         return count > 0;
-      }
-      if (appId === "openclaw") {
+      } else if (appId === "openclaw") {
         const count = await providersApi.importOpenClawFromLive();
         return count > 0;
-      }
-      if (appId === "hermes") {
+      } else if (appId === "hermes") {
         const count = await providersApi.importHermesFromLive();
         return count > 0;
-      }
-      if (appId === "claude-desktop") {
+      } else if (appId === "claude-desktop") {
         const count = await providersApi.importClaudeDesktopFromClaude();
         return count > 0;
       }

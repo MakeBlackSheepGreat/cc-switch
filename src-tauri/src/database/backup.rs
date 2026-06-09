@@ -243,7 +243,7 @@ impl Database {
                 let latest = fs::read_dir(&backup_dir).ok().and_then(|entries| {
                     entries
                         .filter_map(|e| e.ok())
-                        .filter(|e| e.path().extension().map(|ext| ext == "db").unwrap_or(false))
+                        .filter(|e| e.path().extension().is_some_and(|ext| ext == "db"))
                         .filter_map(|e| e.metadata().ok().and_then(|m| m.modified().ok()))
                         .max()
                 });
@@ -336,19 +336,13 @@ impl Database {
     /// 清理旧的数据库备份，保留最新的 N 个
     fn cleanup_db_backups(dir: &Path) -> Result<(), AppError> {
         let retain = crate::settings::effective_backup_retain_count();
-        let entries = match fs::read_dir(dir) {
-            Ok(iter) => iter
-                .filter_map(|entry| entry.ok())
-                .filter(|entry| {
-                    entry
-                        .path()
-                        .extension()
-                        .map(|ext| ext == "db")
-                        .unwrap_or(false)
-                })
-                .collect::<Vec<_>>(),
-            Err(_) => return Ok(()),
+        let Ok(iter) = fs::read_dir(dir) else {
+            return Ok(());
         };
+        let entries: Vec<_> = iter
+            .filter_map(|entry| entry.ok())
+            .filter(|entry| entry.path().extension().is_some_and(|ext| ext == "db"))
+            .collect();
 
         if entries.len() <= retain {
             return Ok(());
@@ -522,7 +516,7 @@ impl Database {
         let mut entries: Vec<BackupEntry> = fs::read_dir(&backup_dir)
             .map_err(|e| AppError::io(&backup_dir, e))?
             .filter_map(|e| e.ok())
-            .filter(|e| e.path().extension().map(|ext| ext == "db").unwrap_or(false))
+            .filter(|e| e.path().extension().is_some_and(|ext| ext == "db"))
             .filter_map(|e| {
                 let metadata = e.metadata().ok()?;
                 let filename = e.file_name().to_string_lossy().to_string();

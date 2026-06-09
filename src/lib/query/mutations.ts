@@ -84,15 +84,11 @@ export const useAddProviderMutation = (appId: AppId) => {
         await queryClient.invalidateQueries({
           queryKey: ["omo-slim", "provider-count"],
         });
-      }
-
-      if (appId === "openclaw") {
+      } else if (appId === "openclaw") {
         await queryClient.invalidateQueries({
           queryKey: openclawKeys.health,
         });
-      }
-
-      if (appId === "hermes") {
+      } else if (appId === "hermes") {
         await invalidateHermesProviderCaches(queryClient);
       }
 
@@ -147,8 +143,7 @@ export const useUpdateProviderMutation = (appId: AppId) => {
         await queryClient.invalidateQueries({
           queryKey: openclawKeys.health,
         });
-      }
-      if (appId === "hermes") {
+      } else if (appId === "hermes") {
         await invalidateHermesProviderCaches(queryClient);
       }
       toast.success(
@@ -196,15 +191,11 @@ export const useDeleteProviderMutation = (appId: AppId) => {
         await queryClient.invalidateQueries({
           queryKey: ["omo-slim", "provider-count"],
         });
-      }
-
-      if (appId === "openclaw") {
+      } else if (appId === "openclaw") {
         await queryClient.invalidateQueries({
           queryKey: openclawKeys.health,
         });
-      }
-
-      if (appId === "hermes") {
+      } else if (appId === "hermes") {
         await invalidateHermesProviderCaches(queryClient);
       }
 

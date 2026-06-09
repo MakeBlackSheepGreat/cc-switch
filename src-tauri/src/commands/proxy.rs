@@ -90,10 +90,7 @@ pub async fn update_proxy_config(
 pub async fn get_global_proxy_config(
     state: tauri::State<'_, AppState>,
 ) -> Result<GlobalProxyConfig, String> {
-    let db = &state.db;
-    db.get_global_proxy_config()
-        .await
-        .map_err(|e| e.to_string())
+    state.db.get_global_proxy_config().await.map_err(|e| e.to_string())
 }
 
 /// 更新全局代理配置
@@ -104,10 +101,7 @@ pub async fn update_global_proxy_config(
     state: tauri::State<'_, AppState>,
     config: GlobalProxyConfig,
 ) -> Result<(), String> {
-    let db = &state.db;
-    db.update_global_proxy_config(config)
-        .await
-        .map_err(|e| e.to_string())
+    state.db.update_global_proxy_config(config).await.map_err(|e| e.to_string())
 }
 
 /// 获取指定应用的代理配置
@@ -118,10 +112,7 @@ pub async fn get_proxy_config_for_app(
     state: tauri::State<'_, AppState>,
     app_type: String,
 ) -> Result<AppProxyConfig, String> {
-    let db = &state.db;
-    db.get_proxy_config_for_app(&app_type)
-        .await
-        .map_err(|e| e.to_string())
+    state.db.get_proxy_config_for_app(&app_type).await.map_err(|e| e.to_string())
 }
 
 /// 更新指定应用的代理配置
@@ -132,13 +123,10 @@ pub async fn update_proxy_config_for_app(
     state: tauri::State<'_, AppState>,
     config: AppProxyConfig,
 ) -> Result<(), String> {
-    let db = &state.db;
     let app_type = config.app_type.clone();
     let circuit_config = CircuitBreakerConfig::from(&config);
 
-    db.update_proxy_config_for_app(config)
-        .await
-        .map_err(|e| e.to_string())?;
+    state.db.update_proxy_config_for_app(config).await.map_err(|e| e.to_string())?;
 
     state
         .proxy_service
@@ -150,8 +138,7 @@ async fn get_default_cost_multiplier_internal(
     state: &AppState,
     app_type: &str,
 ) -> Result<String, AppError> {
-    let db = &state.db;
-    db.get_default_cost_multiplier(app_type).await
+    state.db.get_default_cost_multiplier(app_type).await
 }
 
 #[cfg_attr(not(feature = "test-hooks"), doc(hidden))]
@@ -178,8 +165,7 @@ async fn set_default_cost_multiplier_internal(
     app_type: &str,
     value: &str,
 ) -> Result<(), AppError> {
-    let db = &state.db;
-    db.set_default_cost_multiplier(app_type, value).await
+    state.db.set_default_cost_multiplier(app_type, value).await
 }
 
 #[cfg_attr(not(feature = "test-hooks"), doc(hidden))]
@@ -207,8 +193,7 @@ async fn get_pricing_model_source_internal(
     state: &AppState,
     app_type: &str,
 ) -> Result<String, AppError> {
-    let db = &state.db;
-    db.get_pricing_model_source(app_type).await
+    state.db.get_pricing_model_source(app_type).await
 }
 
 #[cfg_attr(not(feature = "test-hooks"), doc(hidden))]
@@ -235,8 +220,7 @@ async fn set_pricing_model_source_internal(
     app_type: &str,
     value: &str,
 ) -> Result<(), AppError> {
-    let db = &state.db;
-    db.set_pricing_model_source(app_type, value).await
+    state.db.set_pricing_model_source(app_type, value).await
 }
 
 #[cfg_attr(not(feature = "test-hooks"), doc(hidden))]
@@ -307,10 +291,7 @@ pub async fn get_provider_health(
     provider_id: String,
     app_type: String,
 ) -> Result<ProviderHealth, String> {
-    let db = &state.db;
-    db.get_provider_health(&provider_id, &app_type)
-        .await
-        .map_err(|e| e.to_string())
+    state.db.get_provider_health(&provider_id, &app_type).await.map_err(|e| e.to_string())
 }
 
 /// 重置熔断器
@@ -360,15 +341,14 @@ pub async fn reset_circuit_breaker(
                 .map_err(|e| e.to_string())?;
 
             // 找到恢复的供应商和当前供应商在队列中的位置（使用 sort_index）
-            let restored_order = queue
-                .iter()
-                .find(|item| item.provider_id == provider_id)
-                .and_then(|item| item.sort_index);
-
-            let current_order = queue
-                .iter()
-                .find(|item| item.provider_id == current_id)
-                .and_then(|item| item.sort_index);
+            let order_of = |id: &str| {
+                queue
+                    .iter()
+                    .find(|item| item.provider_id == id)
+                    .and_then(|item| item.sort_index)
+            };
+            let restored_order = order_of(&provider_id);
+            let current_order = order_of(&current_id);
 
             // 如果恢复的供应商优先级更高（sort_index 更小），则切换
             if let (Some(restored), Some(current)) = (restored_order, current_order) {
@@ -406,10 +386,7 @@ pub async fn reset_circuit_breaker(
 pub async fn get_circuit_breaker_config(
     state: tauri::State<'_, AppState>,
 ) -> Result<CircuitBreakerConfig, String> {
-    let db = &state.db;
-    db.get_circuit_breaker_config()
-        .await
-        .map_err(|e| e.to_string())
+    state.db.get_circuit_breaker_config().await.map_err(|e| e.to_string())
 }
 
 /// 更新熔断器配置
@@ -418,12 +395,8 @@ pub async fn update_circuit_breaker_config(
     state: tauri::State<'_, AppState>,
     config: CircuitBreakerConfig,
 ) -> Result<(), String> {
-    let db = &state.db;
-
     // 1. 更新数据库配置
-    db.update_circuit_breaker_config(&config)
-        .await
-        .map_err(|e| e.to_string())?;
+    state.db.update_circuit_breaker_config(&config).await.map_err(|e| e.to_string())?;
 
     // 2. 如果代理正在运行，热更新内存中的熔断器配置
     state
