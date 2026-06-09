@@ -1571,12 +1571,6 @@ impl ProviderService {
     ///    d. Write target provider config to live files
     ///    e. Sync MCP configuration
     pub fn switch(state: &AppState, app_type: AppType, id: &str) -> Result<SwitchResult, AppError> {
-        log::info!(
-            "[switch] entry: app_type={}, target_id={}",
-            app_type.as_str(),
-            id
-        );
-
         // Check if provider exists
         let providers = state.db.get_all_providers(app_type.as_str())?;
         let _provider = providers
@@ -1762,14 +1756,15 @@ impl ProviderService {
 
         // 切换完成诊断：把刚写入的 env 关键字段打出来，方便排查"切换无效"类 bug
         if let Some(env) = provider.settings_config.get("env") {
+            let env_str = |k: &str| env.get(k).and_then(|v| v.as_str());
             log::info!(
-                "[switch_normal] 完成: app_type={}, target_id={}, base_url={:?}, ANTHROPIC_DEFAULT_SONNET_MODEL={:?}, ANTHROPIC_DEFAULT_OPUS_MODEL={:?}, ANTHROPIC_DEFAULT_HAIKU_MODEL={:?}",
+                "[switch_normal] 完成: app_type={}, target_id={}, base_url={:?}, SONNET={:?}, OPUS={:?}, HAIKU={:?}",
                 app_type.as_str(),
                 provider.id,
-                env.get("ANTHROPIC_BASE_URL").and_then(|v| v.as_str()),
-                env.get("ANTHROPIC_DEFAULT_SONNET_MODEL").and_then(|v| v.as_str()),
-                env.get("ANTHROPIC_DEFAULT_OPUS_MODEL").and_then(|v| v.as_str()),
-                env.get("ANTHROPIC_DEFAULT_HAIKU_MODEL").and_then(|v| v.as_str()),
+                env_str("ANTHROPIC_BASE_URL"),
+                env_str("ANTHROPIC_DEFAULT_SONNET_MODEL"),
+                env_str("ANTHROPIC_DEFAULT_OPUS_MODEL"),
+                env_str("ANTHROPIC_DEFAULT_HAIKU_MODEL"),
             );
         }
 

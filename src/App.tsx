@@ -340,19 +340,14 @@ function App() {
       try {
         const off = await providersApi.onSwitched(
           async (event: ProviderSwitchEvent) => {
-            console.log(
-              "[App] provider-switched 事件收到:",
-              event.appType,
-              event.providerId,
-            );
             if (event.appType === activeApp) {
-              // 强制 refetch（替代依赖 10s 轮询），让 UI 立即反映新 isCurrent
+              // 强制 refetch：避免依赖 10s refetchInterval，让 UI 立即反映新 isCurrent
               await refetch();
               if (event.appType === "claude-desktop") {
                 await queryClient.refetchQueries({ queryKey: ["proxyStatus"] });
               }
             } else {
-              // 切到非当前 tab 也 refetch 对应 tab 缓存，避免切回去后看到旧 isCurrent
+              // 非当前 tab 也 refetch 对应缓存，避免切回后看到旧 isCurrent
               await queryClient.refetchQueries({
                 queryKey: ["providers", event.appType],
               });
