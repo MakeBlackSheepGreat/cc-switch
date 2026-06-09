@@ -38,9 +38,10 @@ impl ProviderRouter {
         let mut result = Vec::new();
         let mut total_providers = 0usize;
         let mut circuit_open_count = 0usize;
+        let mut auto_failover_enabled = false; // default for diagnostic log
 
         // 检查该应用的自动故障转移开关是否开启（从 proxy_config 表读取）
-        let auto_failover_enabled = match self.db.get_proxy_config_for_app(app_type).await {
+        auto_failover_enabled = match self.db.get_proxy_config_for_app(app_type).await {
             Ok(config) => config.auto_failover_enabled,
             Err(e) => {
                 log::error!("[{app_type}] 读取 proxy_config 失败: {e}，默认禁用故障转移");
@@ -100,10 +101,27 @@ impl ProviderRouter {
                 log::warn!("[{app_type}] [FO-004] 所有供应商均已熔断");
                 return Err(AppError::AllProvidersCircuitOpen);
             } else {
-                log::warn!("[{app_type}] [FO-005] 未配置供应商");
+                // 区分两种"空结果"：全熔断 vs 完全没配置 — 后者是更严重的数据/状态不一致
+                if total_providers == 0 {
+                    log::error!(
+                        "[{app_type}] [FO-005b] auto_failover_enabled={}, 但 select_providers 返回空（既无 current provider 也无队列）",
+                        auto_failover_enabled
+                    );
+                } else {
+                    log::warn!("[{app_type}] [FO-005] 未配置供应商");
+                }
                 return Err(AppError::NoProvidersConfigured);
             }
         }
+
+        // 成功选择：诊断日志（仅 debug 级别，避免高频请求刷屏）
+        let selected_ids: Vec<&str> = result.iter().map(|p| p.id.as_str()).collect();
+        log::debug!(
+            "[{app_type}] [select_providers] auto_failover_enabled={}, selected {} provider(s): {:?}",
+            auto_failover_enabled,
+            result.len(),
+            selected_ids
+        );
 
         Ok(result)
     }

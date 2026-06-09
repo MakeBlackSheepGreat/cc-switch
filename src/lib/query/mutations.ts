@@ -247,9 +247,13 @@ export const useSwitchProviderMutation = (appId: AppId) => {
       return await providersApi.switch(providerId, appId);
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["providers", appId] });
+      // 立即 refetch 替代 invalidate：避免依赖 10s refetchInterval 导致 UI 长时间
+      // 显示旧 isCurrent，与后端实际状态脱节。
+      // Bug 现象：用户点击切换按钮后，绿色边框要等下一次轮询才会移动，让人误以为
+      // 切换没生效；后端 select_providers 实际上已经命中新 provider。
+      await queryClient.refetchQueries({ queryKey: ["providers", appId] });
       if (appId === "claude-desktop") {
-        await queryClient.invalidateQueries({ queryKey: ["proxyStatus"] });
+        await queryClient.refetchQueries({ queryKey: ["proxyStatus"] });
         await queryClient.invalidateQueries({
           queryKey: ["claudeDesktopStatus"],
         });

@@ -94,6 +94,22 @@ pub fn apply_model_mapping(
     // 如果没有配置映射，直接返回
     if !mapping.has_mapping() {
         let original = body.get("model").and_then(|m| m.as_str()).map(String::from);
+        // 升级为 warn：原样透传意味着上游会收到 Claude 风格的模型名（如 claude-sonnet-4-6），
+        // 如果上游是 OpenAI 兼容端点且没有显式映射，往往会返回 404/400 —
+        // 这正是 "OpenAI 第三方供应商收到 mimo 模型" 类 bug 的典型表现。
+        // 加 warn 让用户在日志中能立刻看到"未配置映射"。
+        if let Some(ref orig) = original {
+            log::warn!(
+                "[ModelMapper] provider={} 没有配置任何 ANTHROPIC_*_MODEL 映射，model={} 将原样透传到上游 (base_url={:?})",
+                provider.id,
+                orig,
+                provider
+                    .settings_config
+                    .get("env")
+                    .and_then(|e| e.get("ANTHROPIC_BASE_URL"))
+                    .and_then(|v| v.as_str())
+            );
+        }
         return (body, original, None);
     }
 

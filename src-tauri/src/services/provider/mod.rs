@@ -1571,6 +1571,12 @@ impl ProviderService {
     ///    d. Write target provider config to live files
     ///    e. Sync MCP configuration
     pub fn switch(state: &AppState, app_type: AppType, id: &str) -> Result<SwitchResult, AppError> {
+        log::info!(
+            "[switch] entry: app_type={}, target_id={}",
+            app_type.as_str(),
+            id
+        );
+
         // Check if provider exists
         let providers = state.db.get_all_providers(app_type.as_str())?;
         let _provider = providers
@@ -1619,6 +1625,15 @@ impl ProviderService {
             .detect_takeover_in_live_config_for_app(&app_type);
 
         let should_hot_switch = is_app_taken_over || live_taken_over;
+        log::info!(
+            "[switch] app_type={}, target_id={}, is_app_taken_over={}, live_taken_over={}, should_hot_switch={}, category={:?}",
+            app_type.as_str(),
+            id,
+            is_app_taken_over,
+            live_taken_over,
+            should_hot_switch,
+            _provider.category
+        );
 
         // Block switching to official providers when proxy takeover is active.
         // Using a proxy with official APIs (Anthropic/OpenAI/Google) may cause account bans.
@@ -1647,10 +1662,22 @@ impl ProviderService {
             )
             .map_err(|e| AppError::Message(format!("热切换失败: {e}")))?;
 
+            log::info!(
+                "[switch] hot_switch 完成: app_type={}, target_id={}",
+                app_type.as_str(),
+                id
+            );
+
             // The proxy server will route requests to the new provider via is_current.
             // MCP sync is intentionally skipped while Live config is owned by takeover.
             return Ok(SwitchResult::default());
         }
+
+        log::info!(
+            "[switch] 走 switch_normal 分支（非接管模式）: app_type={}, target_id={}",
+            app_type.as_str(),
+            id
+        );
 
         // Normal mode: full switch with Live config write
         Self::switch_normal(state, app_type, id, &providers)
@@ -1732,6 +1759,19 @@ impl ProviderService {
 
         // Sync to live (write_gemini_live handles security flag internally for Gemini)
         write_live_with_common_config(state.db.as_ref(), &app_type, provider)?;
+
+        // 切换完成诊断：把刚写入的 env 关键字段打出来，方便排查"切换无效"类 bug
+        if let Some(env) = provider.settings_config.get("env") {
+            log::info!(
+                "[switch_normal] 完成: app_type={}, target_id={}, base_url={:?}, ANTHROPIC_DEFAULT_SONNET_MODEL={:?}, ANTHROPIC_DEFAULT_OPUS_MODEL={:?}, ANTHROPIC_DEFAULT_HAIKU_MODEL={:?}",
+                app_type.as_str(),
+                provider.id,
+                env.get("ANTHROPIC_BASE_URL").and_then(|v| v.as_str()),
+                env.get("ANTHROPIC_DEFAULT_SONNET_MODEL").and_then(|v| v.as_str()),
+                env.get("ANTHROPIC_DEFAULT_OPUS_MODEL").and_then(|v| v.as_str()),
+                env.get("ANTHROPIC_DEFAULT_HAIKU_MODEL").and_then(|v| v.as_str()),
+            );
+        }
 
         // Hermes is additive, so "switching" doesn't overwrite a live config file
         // — we instead update the top-level `model:` section to point at this
